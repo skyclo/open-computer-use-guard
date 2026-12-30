@@ -1,0 +1,21 @@
+# Publishes a release when a version tag is pushed: git tag v1.0.0; git push origin v1.0.0
+name: Release
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: read
+jobs:
+  test:
+    uses: ./.github/workflows/test.yml
+  release:
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - run: git archive --format=zip --output=open-computer-use-guard.zip HEAD
+      - run: gh release create "$GITHUB_REF_NAME" open-computer-use-guard.zip --title "$GITHUB_REF_NAME" --generate-notes --verify-tag
+        env:
+          GH_TOKEN: ${{ github.token }}
