@@ -25,6 +25,7 @@ static class Native {
     public delegate IntPtr HookProc(int code, IntPtr wParam, IntPtr lParam);
 
     [DllImport("user32.dll", SetLastError = true)] public static extern IntPtr SetWindowsHookEx(int id, HookProc proc, IntPtr module, uint thread);
+    [DllImport("user32.dll")] public static extern bool GetWindowBand(IntPtr window, out uint band);
     [DllImport("user32.dll")] public static extern bool UnhookWindowsHookEx(IntPtr hook);
     [DllImport("user32.dll")] public static extern IntPtr CallNextHookEx(IntPtr hook, int code, IntPtr w, IntPtr l);
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr GetModuleHandle(string name);
@@ -195,14 +196,16 @@ class LayeredWindow : Form {
 // so whatever covers the window covers the outline too. Purely informative: a failure here never blocks an action.
 class WindowFrame {
     class Side : Form {
-        public Side() {
+        public readonly bool OnTop;
+        public Side(bool onTop) {
+            OnTop = onTop;
             // ShowInTaskbar stays on: turning it off gives each side a hidden owner window that gets in the way of stacking.
             // Clearing the app-window style below keeps it out of the taskbar and Alt+Tab instead.
             Text = "Open Computer Use Guard outline"; FormBorderStyle = FormBorderStyle.None;
             StartPosition = FormStartPosition.Manual; AutoScaleMode = AutoScaleMode.None; BackColor = Draw.Glow; Bounds = new Rectangle(-32000, -32000, 1, 1);
         }
         protected override bool ShowWithoutActivation { get { return true; } }
-        protected override CreateParams CreateParams { get { CreateParams p = base.CreateParams; p.ExStyle = (p.ExStyle | 0x080800A0) & ~0x40000; return p; } }
+        protected override CreateParams CreateParams { get { CreateParams p = base.CreateParams; p.ExStyle = (p.ExStyle | 0x080800A0 | (OnTop ? 8 : 0)) & ~0x40000; return p; } }
     }
     const uint NoSizeMoveActivate = 0x13;
     static readonly IntPtr Topmost = (IntPtr)(-1), NotTopmost = (IntPtr)(-2);
@@ -236,7 +239,10 @@ class WindowFrame {
         if (!Native.IsWindowVisible(target) || nowIconic || DateTime.UtcNow < settled
             || Native.DwmGetWindowAttribute(target, 14, out cloaked, 4) != 0 || cloaked != 0
             || Native.DwmGetWindowAttribute(target, 9, out r, 16) != 0 || r.R <= r.L || r.B <= r.T) { Hide(); return; }
-        if (sides[0] == null) for (int i = 0; i < 4; i++) { sides[i] = new Side(); Native.SetLayeredWindowAttributes(sides[i].Handle, 0, 255, 2); }
+        // Windows often ignores a background program changing always-on-top on an existing window, so make new ones instead.
+        bool onTop = IsTopmost(target);
+        if (sides[0] != null && sides[0].OnTop != onTop) { for (int i = 0; i < 4; i++) { sides[i].Dispose(); sides[i] = null; } drawn = Rectangle.Empty; }
+        if (sides[0] == null) for (int i = 0; i < 4; i++) { sides[i] = new Side(onTop); Native.SetLayeredWindowAttributes(sides[i].Handle, 0, 255, 2); }
         int t = Math.Max(2, (int)(3 * Native.GetDpiForWindow(target) / 96f));
         Rectangle box = Rectangle.FromLTRB(r.L, r.T, r.R, r.B);
         if (!Native.IsZoomed(target)) box.Inflate(t, t); // a maximized window has no room outside it
@@ -252,14 +258,17 @@ class WindowFrame {
 
     // Puts the sides between the target and the nearest visible window above it. Invisible windows in between do not matter.
     void Stack() {
+        bool topmost = sides[0].OnTop;
+        // Some always-on-top Windows apps (Calculator's mini mode) sit in a layer above all others, which nothing can be placed in.
+        // Always-on-top is as close as the outline gets; it shows because it is drawn around the window, not over it.
+        uint layer, own;
+        if (Native.GetWindowBand(target, out layer) && Native.GetWindowBand(sides[0].Handle, out own) && layer != own) return;
         IntPtr above = target; int inPlace = 0;
         while ((above = Native.GetWindow(above, 3)) != IntPtr.Zero) {
             if (IsSide(above)) inPlace++;
             else if (Native.IsWindowVisible(above)) break;
         }
-        bool topmost = IsTopmost(target), sameBand = true;
-        foreach (Side x in sides) if (IsTopmost(x.Handle) != topmost) sameBand = false;
-        if (inPlace == 4 && sameBand) return;
+        if (inPlace == 4) return;
         bool covered = above != IntPtr.Zero && IsTopmost(above) == topmost;
         foreach (Side x in sides) {
             // Straight to its place when something covers the target; going through the front would flash over that window.

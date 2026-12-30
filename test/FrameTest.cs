@@ -42,8 +42,46 @@ static class FrameTest {
     static bool AllVisible(WindowFrame f, bool want) { foreach (IntPtr h in f.Handles) if (Native.IsWindowVisible(h) != want) return false; return true; }
     static bool Between(WindowFrame f, Form cover, Form target) { foreach (IntPtr h in f.Handles) if (!(Depth(cover.Handle) < Depth(h) && Depth(h) < Depth(target.Handle))) return false; return true; }
 
-    [STAThread] static int Main() {
+    // Windows limits what a background program may do to window order, so this part runs the outline in its own process, as in real use.
+    static int Outline(string window) {
+        WindowFrame f = new WindowFrame(); f.Follow((IntPtr)long.Parse(window)); Console.WriteLine("ready"); Console.Out.Flush();
+        System.Threading.Thread t = new System.Threading.Thread(delegate() { Console.ReadLine(); Environment.Exit(0); }); t.IsBackground = true; t.Start();
+        Application.Run(); return 0;
+    }
+    // The outline's sides currently visible directly above the window, all with the same always-on-top setting as the window.
+    static bool Outlined(Form w) {
+        int top = Native.GetWindowLong(w.Handle, -20) & 8, sides = 0; IntPtr h = w.Handle;
+        while ((h = Native.GetWindow(h, 3)) != IntPtr.Zero) {
+            if (!Native.IsWindowVisible(h)) continue;
+            System.Text.StringBuilder name = new System.Text.StringBuilder(64); GetWindowText(h, name, 64);
+            if (name.ToString() != "Open Computer Use Guard outline" || (Native.GetWindowLong(h, -20) & 8) != top) break;
+            sides++;
+        }
+        return sides == 4;
+    }
+    [System.Runtime.InteropServices.DllImport("user32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)] static extern int GetWindowText(IntPtr h, System.Text.StringBuilder text, int size);
+    static void AlwaysOnTop() {
+        int on = 0, off = 0; const int runs = 10;
+        for (int i = 0; i < runs; i++) {
+            Quiet w = new Quiet("window"); w.Show(); Pump(50);
+            System.Diagnostics.ProcessStartInfo start = new System.Diagnostics.ProcessStartInfo(Application.ExecutablePath, "outline " + w.Handle.ToInt64());
+            start.UseShellExecute = false; start.CreateNoWindow = true; start.RedirectStandardInput = start.RedirectStandardOutput = true;
+            using (System.Diagnostics.Process p = System.Diagnostics.Process.Start(start)) {
+                p.StandardOutput.ReadLine(); Pump(150);
+                Native.SetWindowPos(w.Handle, (IntPtr)(-1), 0, 0, 0, 0, 0x13); Pump(250); if (Outlined(w)) on++;
+                Native.SetWindowPos(w.Handle, (IntPtr)(-2), 0, 0, 0, 0, 0x13); Pump(250); if (Outlined(w)) off++;
+                p.StandardInput.Close(); p.WaitForExit(3000);
+            }
+            w.Dispose();
+        }
+        Check("follows a window that turns always-on-top on (" + on + " of " + runs + ")", on == runs);
+        Check("follows it when that is turned off again (" + off + " of " + runs + ")", off == runs);
+    }
+
+    [STAThread] static int Main(string[] args) {
         Native.SetProcessDpiAwarenessContext((IntPtr)(-4));
+        if (args.Length == 2) return Outline(args[1]);
+        AlwaysOnTop();
         Quiet target = new Quiet("target"), cover = new Quiet("cover"); target.Show(); cover.Show(); Pump(200);
         Native.SetWindowPos(cover.Handle, IntPtr.Zero, 0, 0, 0, 0, 0x13); Pump(50);
         WindowFrame f = new WindowFrame(); f.Follow(target.Handle); Pump(400);
