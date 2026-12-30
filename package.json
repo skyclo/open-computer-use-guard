@@ -1,0 +1,16 @@
+{
+  "name": "open-computer-use-guard",
+  "version": "1.0.0-beta.1",
+  "description": "See, approve and stop AI agents that use your apps through Open Computer Use",
+  "keywords": ["computer-use", "mcp", "ai-agents", "approval", "overlay", "claude", "codex", "opencode"],
+  "license": "MIT",
+  "author": "Conor Daly",
+  "homepage": "https://github.com/skyclo/open-computer-use-guard",
+  "repository": { "type": "git", "url": "git+https://github.com/skyclo/open-computer-use-guard.git" },
+  "bugs": "https://github.com/skyclo/open-computer-use-guard/issues",
+  "type": "module",
+  "bin": { "open-computer-use-guard": "cli.js" },
+  "engines": { "node": ">=22" },
+  "os": ["win32"],
+  "dependencies": { "open-computer-use": "1.1.7" }
+}

@@ -1,4 +1,4 @@
-# Publishes a release when a version tag is pushed: git tag v1.0.0; git push origin v1.0.0
+# Publishes to npm and GitHub when a version tag is pushed. The tag must match the version in package.json.
 name: Release
 on:
   push:
@@ -13,9 +13,17 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      id-token: write # lets npm verify this workflow, so no npm password or token is stored here
     steps:
       - uses: actions/checkout@v7
-      - run: git archive --format=zip --output=open-computer-use-guard.zip HEAD
-      - run: gh release create "$GITHUB_REF_NAME" open-computer-use-guard.zip --title "$GITHUB_REF_NAME" --generate-notes --verify-tag
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - run: test "$GITHUB_REF_NAME" = "v$(node -p "require('./package.json').version")"
+      - run: node build-package.mjs
+      # npm wants a tag for beta versions. "latest" is what a plain "npm install" gets.
+      - run: npm publish ./dist --access public --tag latest
+      - run: gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --generate-notes --verify-tag ${{ contains(github.ref_name, '-') && '--prerelease' || '' }}
         env:
           GH_TOKEN: ${{ github.token }}

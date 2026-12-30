@@ -1,15 +1,14 @@
-// Connects the guard to Codex, Claude Code and OpenCode, and removes links that go straight to Open Computer Use (OCU).
-//   node link.ts [codex] [claude] [opencode]     link these, or every one that is installed
-//   node link.ts --remove [codex] ...            unlink
-//   node link.ts --check                         only test that the guard starts
+// Connects the guard to Codex, Claude Code and OpenCode, adds a skill that tells their agents how to use it, and removes links that go straight to Open Computer Use (OCU).
+// Used by the setup, remove and check commands in cli.ts.
 import { execFileSync, spawn } from "node:child_process";
-import { copyFileSync, existsSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
+import { home, packaged } from "./state-dir.ts";
 
 const NAME = "open_computer_use";
-const MAIN = join(import.meta.dirname, "main.ts");
+const MAIN = join(import.meta.dirname, packaged ? "main.js" : "main.ts");
 const ENV = "OPEN_COMPUTER_USE_ALLOW_GLOBAL_POINTER_FALLBACKS=1"; // real mouse and shortcuts; the guard still asks first
 
 /** True for an earlier guard link and for any link straight to OCU, whatever it is called. */
@@ -87,10 +86,11 @@ function run(command: string, args: string[], cwd?: string): string {
 }
 const readJson = (file: string) => existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : {};
 
-type Client = { label: string; clean: () => string[]; add: () => void };
+type Client = { label: string; skills: () => string; clean: () => string[]; add: () => void };
 const clients: Record<string, Client> = {
   codex: {
     label: "Codex",
+    skills: () => join(homedir(), ".agents", "skills"),
     clean() {
       const found = (JSON.parse(run("codex", ["mcp", "list", "--json"])) as any[]).filter(server => isOcu(server.name, server.transport)).map(server => server.name);
       for (const name of found) run("codex", ["mcp", "remove", name]);
@@ -104,6 +104,7 @@ const clients: Record<string, Client> = {
   },
   claude: {
     label: "Claude Code",
+    skills: () => join(process.env.CLAUDE_CONFIG_DIR || join(homedir(), ".claude"), "skills"),
     clean() {
       const config = readJson(join(process.env.CLAUDE_CONFIG_DIR || homedir(), ".claude.json")), removed: string[] = [];
       for (const [name, server] of Object.entries(config.mcpServers ?? {})) if (isOcu(name, server)) {
@@ -120,6 +121,7 @@ const clients: Record<string, Client> = {
   },
   opencode: {
     label: "OpenCode",
+    skills: () => join(process.env.XDG_CONFIG_HOME || join(homedir(), ".config"), "opencode", "skills"),
     clean() {
       const dir = join(process.env.XDG_CONFIG_HOME || join(homedir(), ".config"), "opencode"), all: string[] = [];
       for (const file of ["opencode.jsonc", "opencode.json", "config.json"].map(name => join(dir, name))) {
@@ -157,17 +159,18 @@ function check(): Promise<number> {
   });
 }
 
-async function main(args: string[]) {
+/** Links the named clients or every one that is installed. --remove unlinks, --check only tests that the guard starts. */
+export async function link(args: string[]) {
   const remove = args.includes("--remove"), wanted = args.filter(arg => !arg.startsWith("--"));
   const unknown = [...wanted.filter(name => !Object.hasOwn(clients, name)), ...args.filter(arg => arg.startsWith("--") && !["--remove", "--check"].includes(arg))];
-  if (unknown.length) throw new Error(`unknown: ${unknown.join(", ")}. Use codex, claude, opencode, --remove or --check.`);
+  if (unknown.length) throw new Error(`unknown: ${unknown.join(", ")}. Use codex, claude or opencode.`);
   if (!remove) {
-    if (process.platform === "win32" && !existsSync(join(import.meta.dirname, "overlay", "OpenComputerUseOverlay.exe"))) throw new Error("the overlay is not built. Run install.ps1 first.");
+    if (process.platform === "win32" && !existsSync(join(home, "overlay", "OpenComputerUseOverlay.exe"))) throw new Error("the overlay is not built. Run the setup command first.");
     console.log(`Guard starts and offers ${await check()} tools.`);
     if (args.includes("--check")) return;
   }
   for (const name of wanted.length ? wanted : Object.keys(clients)) {
-    const { label, clean, add } = clients[name];
+    const { label, skills, clean, add } = clients[name], skill = join(skills(), "open-computer-use-guard");
     try { run(name, ["--version"]); } catch {
       console.log(`${label}: not installed, skipped.`);
       if (wanted.length) process.exitCode = 1;
@@ -176,8 +179,10 @@ async function main(args: string[]) {
     try {
       const removed = clean();
       if (removed.length) console.log(`${label}: removed ${removed.join(", ")}.`);
-      if (remove) { if (!removed.length) console.log(`${label}: nothing to remove.`); continue; }
+      if (remove) { rmSync(skill, { recursive: true, force: true }); if (!removed.length) console.log(`${label}: nothing to remove.`); continue; }
       add();
+      mkdirSync(skill, { recursive: true });
+      copyFileSync(join(import.meta.dirname, "skill", "SKILL.md"), join(skill, "SKILL.md"));
       console.log(`${label}: linked. Restart it to use the guard.`);
     } catch (error: any) {
       console.error(`${label}: failed. ${String(error.stderr || error.message).trim()}`);
@@ -185,5 +190,3 @@ async function main(args: string[]) {
     }
   }
 }
-// Only when started directly, not when the tests import this file.
-if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(import.meta.filename)) main(process.argv.slice(2)).catch(error => { console.error(`Failed: ${error.message}`); process.exitCode = 1; });

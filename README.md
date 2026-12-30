@@ -2,129 +2,107 @@
 
 # Open Computer Use Guard
 
-**See, approve and stop AI agents that use your Windows apps.**
+**See, approve and stop AI agents that use your apps.**
 
 [![Test](https://github.com/skyclo/open-computer-use-guard/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/skyclo/open-computer-use-guard/actions/workflows/test.yml)
-![Windows](https://img.shields.io/badge/platform-Windows-ffd000)
 [![MIT license](https://img.shields.io/badge/license-MIT-ffd000)](LICENSE)
-
-[Install](#install) · [Everyday use](#everyday-use) · [Limits](#limits) · [Development](#development)
 
 <img src="docs/overlay.png" width="820" alt="Yellow border around the screen, a banner saying Claude is using Notepad, and a popup asking for permission">
 
 </div>
+<br/>
 
-[Open Computer Use](https://github.com/ifuryst/open-computer-use) (OCU) lets AI agents click, type and take screenshots in your apps, but nothing on screen tells you when it happens. This guard sits between the agent and OCU and puts you in charge.
+[Open Computer Use](https://github.com/ifuryst/open-computer-use) (OCU) lets AI agents click, type and take screenshots in your apps, but nothing on screen tells you when it happens.
 
-| | |
-|---|---|
-| ✋ **You approve each app** | A popup asks the first time an agent wants an app. Allow one action or the whole session. No answer means no. |
-| 👀 **You see it happen** | Every monitor gets a yellow border and banner, and the controlled window gets an outline. If the border can't be shown, the action is refused. |
-| 🛑 **Esc stops everything** | One key stops every session and clears all approvals. |
-| 🔌 **There's an off switch** | The tray icon turns computer use off until you turn it back on. |
+Open Computer Use Guard makes agents ask first, shows you when they're working, and lets you stop them with one key. It works with Claude Code, Codex, OpenCode, T3 Code and other MCP clients.
 
-Works with **Claude Code, Codex, OpenCode, T3 Code** and other MCP clients.
+## Contents
+
+- [Features](#features)
+- [Install](#install)
+  - [Windows](#windows)
+- [Usage](#usage)
+- [Limits](#limits)
+- [Development](#development)
+- [License](#license)
+
+## Features
+
+- ✋ Agents need your permission for each app, either for one action or for the whole session.
+- 🟡 A yellow border and banner appear on every monitor while an agent is working.
+- 🔲 The window being controlled gets its own outline.
+- 🛑 Esc stops every agent session and takes back all approvals.
+- 🔌 A tray icon lets you turn computer use off completely.
+- 🚫 Apps on your block list are always refused.
+- 📝 A log on your computer records which apps were used and when.
 
 ## Install
 
-1. Install [Node.js](https://nodejs.org) 24 or newer, if you don't have it.
-2. Download **[open-computer-use-guard.zip](https://github.com/skyclo/open-computer-use-guard/releases/latest/download/open-computer-use-guard.zip)**, right-click it and choose **Extract All**.
-3. Double-click **`install.cmd`** in the extracted folder.
-4. Restart your AI clients.
+### Windows
 
-The next time an agent wants to use an app, you get a popup.
+You need [Node.js](https://nodejs.org) 22 or newer. In Command Prompt:
 
-> [!NOTE]
-> Windows may warn you about `install.cmd` because it came from the internet and isn't signed. It's a short text file, so you can read it first.
-
-> [!IMPORTANT]
-> The installer adds the guard to Claude Code, Codex and OpenCode, whichever you have. It also **removes links straight to OCU** from their user settings, because those would bypass the guard.
-
-**Using T3 Code or another MCP client?** Add a server named `open_computer_use` with the command the installer prints at the end.
-
-<details>
-<summary><b>What the installer does</b></summary>
-
-1. Copies the guard to `%LOCALAPPDATA%\Programs\OpenComputerUseGuard`.
-2. Installs OCU with npm if it's missing.
-3. Builds the overlay with the C# compiler included in Windows.
-4. Checks that the guard starts, then links your clients for all your projects. "Claude" means Claude Code, not the Claude desktop app.
-
-</details>
-
-<details>
-<summary><b>Update</b></summary>
-
-Download the new zip and run `install.cmd` again. Your block list is kept.
-
-</details>
-
-<details>
-<summary><b>Uninstall</b></summary>
-
-Unlink your clients in PowerShell:
-
-```powershell
-node "$env:LOCALAPPDATA\Programs\OpenComputerUseGuard\link.ts" --remove
+```
+npm install -g open-computer-use-guard
+open-computer-use-guard setup
 ```
 
-Then delete `%LOCALAPPDATA%\Programs\OpenComputerUseGuard` and `%LOCALAPPDATA%\OpenComputerUseGuard`. If you added the guard to T3 Code or another client yourself, remove it there too. OCU stays installed; remove it with `npm uninstall -g open-computer-use`.
+Then restart your AI clients. The next time an agent wants to use an app, you get a popup.
 
-</details>
+`setup` builds the overlay with the C# compiler included in Windows. It then links Claude Code, Codex and OpenCode, whichever you have, for all your projects. To link only some, name them: `open-computer-use-guard setup claude codex`.
 
-## Everyday use
+> [!IMPORTANT]
+> `setup` also **removes links straight to OCU** from those clients' user settings, because they would bypass the guard.
 
-- **Popup:** Esc means Deny. There's no shortcut for Allow, so a stray key can't approve anything.
-- **After you press Esc:** requests are refused for 10 seconds without a popup. After that, the next one asks again.
-- **Tray icon:** stop now, turn computer use off, reset approvals or open the log. It's only there while an agent session is open, and may be behind the **^** arrow.
-- **Block an app for good:** add it to `blocked` in `config.json` in the install folder, for example `"blocked": ["Discord.exe"]`. Full paths work too.
-- **Log:** `%LOCALAPPDATA%\OpenComputerUseGuard\actions.log` records which apps were used and when. It never contains typed text or window contents.
+You don't need to install OCU yourself. If you already did, run `npm uninstall -g open-computer-use` so agents can't start it without the guard. npm may warn that an install script of `open-computer-use` was blocked. That's fine; the script only prints a message.
+
+**T3 Code and other MCP clients:** add a server named `open_computer_use` with the command `setup` prints at the end. "Claude Code" doesn't include the Claude desktop app.
+
+**Update:** close your AI clients, then run the same two commands. Your block list is kept.
+
+**Uninstall:**
+
+```
+open-computer-use-guard remove
+npm uninstall -g open-computer-use-guard
+```
+
+If you added the guard to another client yourself, remove it there too. Your block list and log stay in `%LOCALAPPDATA%\OpenComputerUseGuard` until you delete that folder.
+
+## Usage
+
+- **Answering the popup:** allow one action, allow the app for the rest of the session, or deny it. Esc also denies. If you don't answer within 50 seconds, it's denied.
+- **Stopping an agent:** press Esc while it's working. Agents can't ask again for 10 seconds.
+- **Turning computer use off:** use the tray icon. It stays off until you turn it back on. The icon only appears while an agent session is open. On Windows, it may be hidden behind the **^** arrow.
+- **Resetting approvals or opening the log:** these are in the tray icon's menu too.
+- **Blocking an app:** add it to `config.json`, for example `"blocked": ["Discord.exe"]`.
+
+On Windows, `config.json` and the log (`actions.log`) are in `%LOCALAPPDATA%\OpenComputerUseGuard`. The log doesn't include what was typed or shown.
+
+`setup` also adds a skill that tells agents to try once more after a refusal, then give up. It tells them never to go around the guard. For other clients, copy [`skill/SKILL.md`](skill/SKILL.md) into their skills folder.
 
 ## Limits
 
-> [!WARNING]
-> The guard prevents surprises. It is not a security boundary: an agent with unrestricted shell access can bypass it.
-
-- Windows only for now, and only tested by hand on Windows 10.
-- An action already sent when you press Esc may still finish.
-- The installer doesn't find OCU links in a project's own files (`.mcp.json`, `opencode.json`, `.codex/config.toml`) or OCU installed as a plugin. Remove those yourself.
-
-<details>
-<summary><b>Smaller limits</b></summary>
-
-- The agent name on the popup is whatever the agent calls itself.
-- Popup buttons and Esc ignore simulated input, so they may not work through some remote-desktop tools.
-- Exclusive fullscreen games can cover the overlay. So can apps in Windows' mini mode, such as Calculator's "Always on top"; OCU doesn't find Calculator in that mode.
-- Minimized apps are refused, and so are Win-key, Alt+Tab, Alt+Esc and Ctrl+Esc shortcuts.
-
-</details>
+- The guard is not a security boundary. An agent with unrestricted shell access can bypass it.
+- Only Windows is supported so far, and it has only been tested by hand on Windows 10.
+- Pressing Esc may not stop an action that has already been sent.
+- The popup shows whatever name the agent gives itself.
+- Fullscreen games and always-on-top mini windows, such as Calculator's, can cover the border and popup.
+- The popup and Esc ignore simulated input, so they may not work over some remote desktop tools.
+- System-wide shortcuts such as Win-key combinations and Alt+Tab are always blocked.
+- `setup` doesn't find direct OCU links in a project's own files (`.mcp.json`, `opencode.json`, `.codex/config.toml`) or in plugins. Remove those yourself.
 
 ## Development
 
-To install from a clone and run it from that folder:
+Read [AGENTS.md](AGENTS.md) first, even if you're not an agent. It explains how to work on the guard without disturbing the one you're using.
 
-```powershell
-powershell -ExecutionPolicy Bypass -File install.ps1
+```
+node --test test/*.test.ts                                          # guard and client links
+powershell -ExecutionPolicy Bypass -File test/frame-test.ps1        # window outline
+node test/package-test.mjs                                          # npm package: install, update, unlink
 ```
 
-Add `-Link none` to leave your clients alone, or name them: `-Link codex,claude,opencode`. Run it again if you move the folder.
-
-| File | Purpose |
-|---|---|
-| `guard.ts` | Rules, and the relay between client and OCU |
-| `main.ts` | Entry point |
-| `link.ts` | Adds the guard to clients and removes it |
-| `state-dir.ts` | Where the off switch and log are kept |
-| `overlay/Overlay.cs` | Border, popup, outline and tray icon. Rebuild with `build.ps1` |
-| `demo.ts` | Shows the overlay without OCU |
-
-```powershell
-node --test test/*.test.ts   # guard and client links
-./test/frame-test.ps1        # window outline
-./test/install-test.ps1      # installer, from the last commit
-```
-
-To release, push a tag such as `v1.0.0`. GitHub runs the tests, then publishes the zip.
+To release, update the version in `package.json` and push a matching tag, such as `v1.0.0-beta.1`. GitHub runs the tests, then publishes to npm.
 
 ## License
 

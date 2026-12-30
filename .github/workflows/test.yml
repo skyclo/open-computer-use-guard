@@ -10,16 +10,18 @@ jobs:
   windows:
     runs-on: windows-latest
     timeout-minutes: 10
+    strategy:
+      matrix:
+        node: [22, 24]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
-          node-version: 24
+          node-version: ${{ matrix.node }}
       - name: Guard and link tests
         run: node --test test/guard.test.ts test/link.test.ts
       - name: Outline tests
         shell: powershell
         run: ./test/frame-test.ps1
-      - name: Install from a zip, twice, like a release
-        shell: powershell
-        run: ./test/install-test.ps1
+      - name: Install, update and unlink the npm package
+        run: node test/package-test.mjs
