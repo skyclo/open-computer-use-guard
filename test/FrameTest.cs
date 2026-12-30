@@ -48,6 +48,9 @@ static class FrameTest {
         Native.SetWindowPos(cover.Handle, IntPtr.Zero, 0, 0, 0, 0, 0x13); Pump(50);
         WindowFrame f = new WindowFrame(); f.Follow(target.Handle); Pump(400);
         Check("appears around the window", AllVisible(f, true) && Around(f, target));
+        // Alt+Tab and the taskbar list a window without an owner unless it is a tool window and not marked as an app window.
+        bool listed = false; foreach (IntPtr h in f.Handles) { int style = Native.GetWindowLong(h, -20); if ((style & 0x80) == 0 || (style & 0x40000) != 0) listed = true; }
+        Check("stays out of Alt+Tab and the taskbar", !listed);
         Check("stays below a window that covers it", Between(f, cover, target));
         Quiet owned = new Quiet("owned"); owned.Owner = target; IntPtr made = owned.Handle;
         int flashes = Flashes(f, cover, target, owned);

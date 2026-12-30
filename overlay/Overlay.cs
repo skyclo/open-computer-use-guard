@@ -197,12 +197,12 @@ class WindowFrame {
     class Side : Form {
         public Side() {
             // ShowInTaskbar stays on: turning it off gives each side a hidden owner window that gets in the way of stacking.
-            // The tool-window style below already keeps it out of the taskbar and Alt+Tab.
+            // Clearing the app-window style below keeps it out of the taskbar and Alt+Tab instead.
             Text = "Open Computer Use Guard outline"; FormBorderStyle = FormBorderStyle.None;
             StartPosition = FormStartPosition.Manual; AutoScaleMode = AutoScaleMode.None; BackColor = Draw.Glow; Bounds = new Rectangle(-32000, -32000, 1, 1);
         }
         protected override bool ShowWithoutActivation { get { return true; } }
-        protected override CreateParams CreateParams { get { CreateParams p = base.CreateParams; p.ExStyle |= 0x080800A0; return p; } }
+        protected override CreateParams CreateParams { get { CreateParams p = base.CreateParams; p.ExStyle = (p.ExStyle | 0x080800A0) & ~0x40000; return p; } }
     }
     const uint NoSizeMoveActivate = 0x13;
     static readonly IntPtr Topmost = (IntPtr)(-1), NotTopmost = (IntPtr)(-2);
