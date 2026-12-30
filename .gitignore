@@ -1,0 +1,5 @@
+# Built by build.ps1
+overlay/*.exe
+
+# State lives in %LOCALAPPDATA%\OpenComputerUseGuard; ignored in case an older version leaves some here
+state/
