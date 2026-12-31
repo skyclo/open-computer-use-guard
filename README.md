@@ -7,7 +7,7 @@
 [![Test](https://github.com/skyclo/open-computer-use-guard/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/skyclo/open-computer-use-guard/actions/workflows/test.yml)
 [![MIT license](https://img.shields.io/badge/license-MIT-ffd000)](LICENSE)
 
-<img src="docs/overlay.png" width="820" alt="Yellow border around the screen, a banner saying Claude is using Notepad, and a popup asking for permission">
+<img src="https://raw.githubusercontent.com/skyclo/open-computer-use-guard/main/docs/overlay.png" width="820" alt="Yellow border around the screen, a banner saying Claude is using Notepad, and a popup asking for permission">
 
 </div>
 <br/>
@@ -15,6 +15,8 @@
 [Open Computer Use](https://github.com/ifuryst/open-computer-use) (OCU) lets AI agents click, type and take screenshots in your apps, but nothing on screen tells you when it happens.
 
 Open Computer Use Guard makes agents ask first, shows you when they're working, and lets you stop them with one key. It works with Claude Code, Codex, OpenCode, T3 Code and other MCP clients.
+
+**This is a beta.** Expect rough edges, and please [report problems](https://github.com/skyclo/open-computer-use-guard/issues).
 
 ## Contents
 
@@ -102,7 +104,7 @@ powershell -ExecutionPolicy Bypass -File test/frame-test.ps1        # window out
 node test/package-test.mjs                                          # npm package: install, update, unlink
 ```
 
-To release, update the version in `package.json` and push a matching tag, such as `v1.0.0-beta.1`. GitHub runs the tests, then publishes to npm.
+To release, update the version in `package.json` and push a matching tag, such as `v0.1.0`. GitHub runs the tests, then publishes to npm.
 
 ## License
 

@@ -22,8 +22,7 @@ jobs:
           registry-url: https://registry.npmjs.org
       - run: test "$GITHUB_REF_NAME" = "v$(node -p "require('./package.json').version")"
       - run: node build-package.mjs
-      # npm wants a tag for beta versions. "latest" is what a plain "npm install" gets.
-      - run: npm publish ./dist --access public --tag latest
-      - run: gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --generate-notes --verify-tag ${{ contains(github.ref_name, '-') && '--prerelease' || '' }}
+      - run: npm publish ./dist --access public
+      - run: gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --generate-notes --verify-tag
         env:
           GH_TOKEN: ${{ github.token }}
