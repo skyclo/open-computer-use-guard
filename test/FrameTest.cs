@@ -20,20 +20,25 @@ static class FrameTest {
     }
     // Switches between windows like Alt+Tab while a second thread watches for the outline showing in front of the cover.
     static int Flashes(WindowFrame f, Form cover, Form target, Form owned) {
-        IntPtr[] sides = f.Handles; IntPtr c = cover.Handle; int bad = 0; bool watch = false, stop = false;
+        IntPtr[] sides = f.Handles; IntPtr c = cover.Handle; int bad = 0, phase = 1; bool stop = false; // odd phase: the cover should be in front
         System.Threading.Thread sampler = new System.Threading.Thread(delegate() {
             while (!System.Threading.Volatile.Read(ref stop)) {
-                if (!System.Threading.Volatile.Read(ref watch)) { System.Threading.Thread.Yield(); continue; }
+                int now = System.Threading.Volatile.Read(ref phase);
+                if (now % 2 == 0) { System.Threading.Thread.Yield(); continue; }
                 IntPtr h = c; int n = 0;
-                while ((h = Native.GetWindow(h, 3)) != IntPtr.Zero && n++ < 2000) if (Array.IndexOf(sides, h) >= 0 && Native.IsWindowVisible(h)) { System.Threading.Interlocked.Increment(ref bad); break; }
+                while ((h = Native.GetWindow(h, 3)) != IntPtr.Zero && n++ < 2000) if (Array.IndexOf(sides, h) >= 0 && Native.IsWindowVisible(h)) {
+                    // This thread may have been paused until the next switch, when the outline belongs in front. That is not a flash.
+                    if (System.Threading.Volatile.Read(ref phase) == now) System.Threading.Interlocked.Increment(ref bad);
+                    break;
+                }
             }
         });
         sampler.Start();
         for (int i = 0; i < 25; i++) {
-            System.Threading.Volatile.Write(ref watch, false);
+            System.Threading.Interlocked.Increment(ref phase);
             Native.SetWindowPos(target.Handle, IntPtr.Zero, 0, 0, 0, 0, 0x13); Pump(40);  // switch to the app
             Native.SetWindowPos(cover.Handle, IntPtr.Zero, 0, 0, 0, 0, 0x13);             // switch away from it
-            System.Threading.Volatile.Write(ref watch, true);
+            System.Threading.Interlocked.Increment(ref phase);
             Native.SetWindowPos(owned.Handle, cover.Handle, 0, 0, 0, 0, 0x13); Pump(40);   // its helper window is reordered, as Windows does
         }
         System.Threading.Volatile.Write(ref stop, true); sampler.Join();

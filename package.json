@@ -1,6 +1,6 @@
 {
   "name": "open-computer-use-guard",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "See, approve and stop AI agents that use your apps through Open Computer Use",
   "keywords": ["computer-use", "mcp", "ai-agents", "approval", "overlay", "claude", "codex", "opencode"],
   "license": "MIT",
