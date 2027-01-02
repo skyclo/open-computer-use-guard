@@ -53,8 +53,7 @@ Then restart your AI clients. The next time an agent wants to use an app, you ge
 
 `setup` builds the overlay with the C# compiler included in Windows. It then links Claude Code, Codex and OpenCode, whichever you have, for all your projects. To link only some, name them: `open-computer-use-guard setup claude codex`.
 
-> [!IMPORTANT]
-> `setup` also **removes links straight to OCU** from those clients' user settings, because they would bypass the guard.
+**Important:** `setup` also removes links straight to OCU from those clients' user settings, because they would bypass the guard.
 
 You don't need to install OCU yourself. If you already did, run `npm uninstall -g open-computer-use` so agents can't start it without the guard. npm may warn that an install script of `open-computer-use` was blocked. That's fine; the script only prints a message.
 

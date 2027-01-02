@@ -18,7 +18,7 @@ Without the user's explicit permission, do not:
 - run `build.ps1` in a folder their clients use; it stops the running overlay and replaces it
 - stop `node`, `open-computer-use` or `OpenComputerUseOverlay` processes that you did not start
 
-**To run the guard or `cli.ts` by hand,** first point these at temporary folders, in that process only: `USERPROFILE`, `LOCALAPPDATA`, `APPDATA`, `CODEX_HOME`, `CLAUDE_CONFIG_DIR`, `XDG_CONFIG_HOME` and `npm_config_prefix`. The folders must exist. `test/package-test.mjs` shows how. Running from source is not isolated by itself: it shares the off switch and log with the installed guard.
+**To run the guard or `cli.ts` by hand,** run `npm install --no-package-lock` and `build.ps1` in your separate copy, which add OCU and the overlay there. Then point these at temporary folders, in that process only: `USERPROFILE`, `LOCALAPPDATA`, `APPDATA`, `CODEX_HOME`, `CLAUDE_CONFIG_DIR`, `XDG_CONFIG_HOME` and `npm_config_prefix`. The folders must exist. `test/package-test.mjs` shows how. Running from source is not isolated by itself: it shares the off switch and log with the installed guard.
 
 **Ask before anything appears on screen.** `demo.ts` shows the real overlay. `live-test.ts` opens Notepad, uses the real mouse and keyboard, and needs the user to answer popups.
 
