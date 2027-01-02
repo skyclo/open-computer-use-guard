@@ -103,7 +103,7 @@ powershell -ExecutionPolicy Bypass -File test/frame-test.ps1        # window out
 node test/package-test.mjs                                          # npm package: install, update, unlink
 ```
 
-To release, update the version in `package.json` and push a matching tag, such as `v0.1.1`. GitHub runs the tests, then publishes to npm.
+To release, update the version in `package.json` and push a matching tag, such as `v0.1.0`. GitHub runs the tests, then publishes to npm.
 
 ## License
 
